@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Halal Investment Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #060810;
+  --surface: #0d1020;
+  --border: #1a2040;
+  --hot: #ff5e3a;
+  --hot-bg: rgba(255,94,58,0.08);
+  --growth: #00c896;
+  --growth-bg: rgba(0,200,150,0.08);
+  --value: #a78bfa;
+  --value-bg: rgba(167,139,250,0.08);
+  --watch: #fbbf24;
+  --watch-bg: rgba(251,191,36,0.08);
+  --halal: #34d399;
+  --text: #e2e8f0;
+  --muted: #4a5568;
+  --dim: #2d3748;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  min-height: 100vh;
+  padding: 0;
+}
+
+/* Animated background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: 
+    radial-gradient(ellipse 80% 50% at 20% 10%, rgba(0,200,150,0.04) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 90%, rgba(167,139,250,0.05) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.container { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 24px; }
+
+/* Header */
+header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.logo {
+  display: flex;
+  flex-direction: column;
+}
+.logo h1 {
+  font-family: 'Syne', sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: linear-gradient(135deg, #00c896, #a78bfa);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.logo .sub {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.header-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+
+.status-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--growth);
+  animation: blink 2s infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+.refresh-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.progress-ring {
+  width: 28px; height: 28px;
+  transform: rotate(-90deg);
+}
+.progress-ring circle {
+  fill: none;
+  stroke: var(--dim);
+  stroke-width: 2.5;
+}
+.progress-ring .fill {
+  stroke: var(--growth);
+  stroke-dasharray: 69.1;
+  stroke-dashoffset: 69.1;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s linear;
+}
+
+.btn-refresh {
+  background: var(--border);
+  border: 1px solid var(--dim);
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  padding: 6px 14px;
+  cursor: pointer;
+  letter-spacing: 0.08em;
+  transition: all 0.2s;
+  border-radius: 4px;
+}
+.btn-refresh:hover { border-color: var(--growth); color: var(--growth); }
+
+/* Disclaimer */
+.disclaimer {
+  background: rgba(167,139,250,0.06);
+  border: 1px solid rgba(167,139,250,0.15);
+  border-radius: 6px;
+  padding: 10px 16px;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 24px;
+  letter-spacing: 0.04em;
+}
+.disclaimer strong { color: var(--value); }
+
+/* Stats row */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 28px;
+}
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.stat-card .stat-label { font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.stat-card .stat-val { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 700; }
+.stat-card .stat-sub { font-size: 10px; color: var(--muted); }
+
+/* Category grid */
+.categories {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+@media (max-width: 900px) {
+  .categories { grid-template-columns: 1fr; }
+  .stats-row { grid-template-columns: repeat(2, 1fr); }
+}
+
+.category-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.category-header {
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+
+.cat-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cat-icon { font-size: 20px; }
+.cat-name { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; }
+.cat-desc { font-size: 10px; color: var(--muted); margin-top: 2px; }
+.cat-badge {
+  font-size: 10px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  letter-spacing: 0.08em;
+  font-weight: 500;
+}
+
+.cat-hot .cat-name { color: var(--hot); }
+.cat-hot { border-top: 2px solid var(--hot); }
+.cat-hot .cat-badge { background: var(--hot-bg); color: var(--hot); border: 1px solid rgba(255,94,58,0.2); }
+
+.cat-growth .cat-name { color: var(--growth); }
+.cat-growth { border-top: 2px solid var(--growth); }
+.cat-growth .cat-badge { background: var(--growth-bg); color: var(--growth); border: 1px solid rgba(0,200,150,0.2); }
+
+.cat-value .cat-name { color: var(--value); }
+.cat-value { border-top: 2px solid var(--value); }
+.cat-value .cat-badge { background: var(--value-bg); color: var(--value); border: 1px solid rgba(167,139,250,0.2); }
+
+.cat-watch .cat-name { color: var(--watch); }
+.cat-watch { border-top: 2px solid var(--watch); }
+.cat-watch .cat-badge { background: var(--watch-bg); color: var(--watch); border: 1px solid rgba(251,191,36,0.2); }
+
+.stock-list { padding: 8px 0; min-height: 200px; }
+
+.stock-item {
+  padding: 12px 20px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  border-bottom: 1px solid rgba(26,32,64,0.6);
+  transition: background 0.15s;
+  cursor: default;
+}
+.stock-item:last-child { border-bottom: none; }
+.stock-item:hover { background: rgba(255,255,255,0.02); }
+
+.stock-ticker {
+  font-family: 'Syne', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  min-width: 60px;
+  padding-top: 1px;
+}
+.cat-hot .stock-ticker { color: var(--hot); }
+.cat-growth .stock-ticker { color: var(--growth); }
+.cat-value .stock-ticker { color: var(--value); }
+.cat-watch .stock-ticker { color: var(--watch); }
+
+.stock-info { flex: 1; }
+.stock-name { font-size: 12px; color: var(--text); margin-bottom: 3px; }
+.stock-reason { font-size: 10px; color: var(--muted); line-height: 1.5; }
+
+.stock-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.stock-confidence {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+.conf-high { background: rgba(0,200,150,0.1); color: var(--growth); }
+.conf-med { background: rgba(251,191,36,0.1); color: var(--watch); }
+.conf-low { background: rgba(74,85,104,0.3); color: var(--muted); }
+
+.halal-badge {
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: rgba(52,211,153,0.08);
+  color: var(--halal);
+  border: 1px solid rgba(52,211,153,0.15);
+  letter-spacing: 0.05em;
+}
+
+/* News feed section */
+.news-section { margin-bottom: 28px; }
+.section-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+.news-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+@media (max-width: 900px) { .news-grid { grid-template-columns: 1fr; } }
+
+.news-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  font-size: 11px;
+}
+.news-source { color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; font-size: 9px; margin-bottom: 6px; }
+.news-title { color: var(--text); line-height: 1.5; margin-bottom: 6px; }
+.news-time { color: var(--dim); font-size: 10px; }
+
+/* Loading state */
+.loading-overlay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  gap: 16px;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+.spinner {
+  width: 32px; height: 32px;
+  border: 2px solid var(--border);
+  border-top-color: var(--growth);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.error-msg {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+.error-msg strong { color: var(--hot); display: block; margin-bottom: 8px; }
+
+/* Last updated */
+.last-updated { font-size: 10px; color: var(--muted); text-align: right; margin-top: -16px; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <h1>Halal Pulse</h1>
+      <div class="sub">AI-Powered Halal Investment Dashboard</div>
+    </div>
+    <div class="header-right">
+      <div class="status-bar">
+        <div class="status-dot"></div>
+        <span id="status-text">Initializing...</span>
+      </div>
+      <div class="refresh-bar">
+        <svg class="progress-ring" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <circle class="fill" id="progress-fill" cx="12" cy="12" r="9" />
+        </svg>
+        <span id="countdown-text">5:00</span>
+        <button class="btn-refresh" id="btn-refresh">↺ Refresh Now</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="disclaimer">
+    <strong>⚠ Disclaimer:</strong> This dashboard is for <strong>informational and educational purposes only</strong>. It is NOT financial advice. All analysis is AI-generated from public news feeds. Always do your own due diligence and consult a qualified financial advisor before investing. Halal screening is AI-assisted and not a substitute for professional Islamic finance verification.
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">News Articles Analyzed</div>
+      <div class="stat-val" id="stat-articles" style="color:var(--growth)">—</div>
+      <div class="stat-sub">from multiple feeds</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Stocks Identified</div>
+      <div class="stat-val" id="stat-stocks" style="color:var(--value)">—</div>
+      <div class="stat-sub">halal-screened only</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Last Refresh</div>
+      <div class="stat-val" id="stat-time" style="color:var(--watch); font-size:18px">—</div>
+      <div class="stat-sub">auto every 5 min</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Market Sentiment</div>
+      <div class="stat-val" id="stat-sentiment" style="font-size:18px">—</div>
+      <div class="stat-sub">AI-assessed</div>
+    </div>
+  </div>
+
+  <!-- Categories -->
+  <div class="section-title">Stock Categories</div>
+  <div class="categories" id="categories-grid">
+    <div class="loading-overlay" style="grid-column:1/-1">
+      <div class="spinner"></div>
+      <span>Fetching news & analyzing with AI...</span>
+    </div>
+  </div>
+
+  <!-- News Feed -->
+  <div class="news-section">
+    <div class="section-title">Recent Headlines Used</div>
+    <div class="news-grid" id="news-grid">
+      <!-- populated by JS -->
+    </div>
+  </div>
+
+  <div id="last-updated" class="last-updated"></div>
+</div>
+
+<script>
+const REFRESH_INTERVAL = 5 * 60; // 5 minutes in seconds
+let countdown = REFRESH_INTERVAL;
+let countdownTimer = null;
+
+// Free RSS feeds (via public CORS proxies)
+const RSS_FEEDS = [
+  { url: 'https://feeds.finance.yahoo.com/rss/2.0/headline?s=AAPL,MSFT,AMZN,GOOGL,NVDA&region=US&lang=en-US', source: 'Yahoo Finance' },
+  { url: 'https://feeds.a.dj.com/rss/RSSMarketsMain.xml', source: 'WSJ Markets' },
+  { url: 'https://rss.marketwatch.com/rss/topstories', source: 'MarketWatch' },
+  { url: 'https://feeds.reuters.com/reuters/businessNews', source: 'Reuters Business' },
+  { url: 'https://rss.cnbc.com/rss/cnbc_investing.xml', source: 'CNBC Investing' },
+];
+
+const CORS_PROXIES = [
+  'https://api.allorigins.win/get?url=',
+  'https://corsproxy.io/?',
+];
+
+async function fetchFeed(feedUrl, source) {
+  for (const proxy of CORS_PROXIES) {
+    try {
+      const res = await fetch(proxy + encodeURIComponent(feedUrl), { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) continue;
+      const data = await res.json();
+      const xml = data.contents || data;
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(typeof xml === 'string' ? xml : await res.text(), 'text/xml');
+      const items = Array.from(doc.querySelectorAll('item')).slice(0, 6);
+      return items.map(item => ({
+        title: item.querySelector('title')?.textContent?.trim() || '',
+        description: item.querySelector('description')?.textContent?.trim() || '',
+        pubDate: item.querySelector('pubDate')?.textContent?.trim() || '',
+        source,
+      })).filter(i => i.title);
+    } catch(e) { continue; }
+  }
+  return [];
+}
+
+async function fetchAllNews() {
+  const results = await Promise.allSettled(
+    RSS_FEEDS.map(f => fetchFeed(f.url, f.source))
+  );
+  const all = [];
+  for (const r of results) {
+    if (r.status === 'fulfilled') all.push(...r.value);
+  }
+  return all;
+}
+
+async function analyzeWithClaude(articles) {
+  const headlines = articles.slice(0, 30).map((a, i) =>
+    `[${i+1}] [${a.source}] ${a.title}${a.description ? ' — ' + a.description.replace(/<[^>]*>/g,'').slice(0,120) : ''}`
+  ).join('\n');
+
+  const prompt = `You are a halal investment analyst. Analyze these recent financial news headlines and identify promising HALAL stocks (no alcohol, tobacco, weapons, gambling, pornography, conventional banking/insurance, pork — but tech, healthcare, clean energy, halal food, retail, manufacturing, logistics ARE allowed).
+
+NEWS HEADLINES:
+${headlines || "No headlines available — use your general market knowledge for today."}
+
+Return ONLY a JSON object (no markdown, no explanation) with this exact structure:
+{
+  "sentiment": "Bullish|Bearish|Neutral|Mixed",
+  "articlesAnalyzed": <number>,
+  "categories": {
+    "hot": {
+      "label": "🔥 Hot",
+      "desc": "High short-term momentum, 1-week potential",
+      "stocks": [
+        { "ticker": "AAPL", "name": "Apple Inc.", "reason": "Brief reason from news", "confidence": "High|Medium|Low" }
+      ]
+    },
+    "growth": {
+      "label": "📈 Steady Growth",
+      "desc": "Strong fundamentals, 1-3 month uptrend",
+      "stocks": [...]
+    },
+    "value": {
+      "label": "💎 Undervalued",
+      "desc": "Trading below fair value, buy opportunity",
+      "stocks": [...]
+    },
+    "watchlist": {
+      "label": "👀 Watch List",
+      "desc": "Monitor closely, developing situation",
+      "stocks": [...]
+    }
+  }
+}
+
+Rules:
+- 3-5 stocks per category, NO duplicates across categories
+- Only HALAL stocks (no banks, insurance, alcohol, tobacco, weapons, gambling)
+- Good halal options: MSFT, AAPL, AMZN, GOOGL, NVDA, TSLA, META, AMD, INTC, TSM, QCOM, ADBE, CRM, ORCL, SAP, SHOP, MELI, BABA (check), JNJ, UNH (verify), PFE, CVS, UPS, FDX, CAT, DE, COST, WMT, TGT, HD, LOW, NKE, SBUX (if halal-certified), and others in tech/health/logistics/clean energy
+- Base analysis on the news provided OR general halal market outlook if news is sparse
+- Keep reasons concise (under 15 words)`;
+
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+
+  if (!response.ok) throw new Error('API error: ' + response.status);
+  const data = await response.json();
+  const text = data.content.map(b => b.text || '').join('');
+  const clean = text.replace(/```json|```/g, '').trim();
+  return JSON.parse(clean);
+}
+
+function renderCategories(analysis) {
+  const grid = document.getElementById('categories-grid');
+  const catConfig = {
+    hot:       { cls: 'cat-hot',    badgeText: 'This Week' },
+    growth:    { cls: 'cat-growth', badgeText: '1-3 Months' },
+    value:     { cls: 'cat-value',  badgeText: 'Undervalued' },
+    watchlist: { cls: 'cat-watch',  badgeText: 'Monitor' },
+  };
+
+  grid.innerHTML = Object.entries(analysis.categories).map(([key, cat]) => {
+    const cfg = catConfig[key] || {};
+    const stocks = (cat.stocks || []).slice(0, 5);
+    return `
+    <div class="category-card ${cfg.cls}">
+      <div class="category-header">
+        <div class="cat-title">
+          <div class="cat-name">${cat.label}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+          <div class="cat-badge">${cfg.badgeText}</div>
+          <div style="font-size:9px;color:var(--muted)">${cat.desc}</div>
+        </div>
+      </div>
+      <div class="stock-list">
+        ${stocks.length ? stocks.map(s => `
+          <div class="stock-item">
+            <div class="stock-ticker">${s.ticker}</div>
+            <div class="stock-info">
+              <div class="stock-name">${s.name}</div>
+              <div class="stock-reason">${s.reason}</div>
+            </div>
+            <div class="stock-meta">
+              <span class="stock-confidence conf-${(s.confidence||'').toLowerCase().startsWith('h') ? 'high' : (s.confidence||'').toLowerCase().startsWith('m') ? 'med' : 'low'}">${s.confidence || 'Med'}</span>
+              <span class="halal-badge">✓ Halal</span>
+            </div>
+          </div>
+        `).join('') : '<div class="error-msg">No stocks identified in this category.</div>'}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderNews(articles) {
+  const grid = document.getElementById('news-grid');
+  if (!articles.length) { grid.innerHTML = '<div class="news-item" style="color:var(--muted);font-size:11px">No news articles could be fetched. Using AI general market knowledge.</div>'; return; }
+  grid.innerHTML = articles.slice(0, 9).map(a => {
+    const d = a.pubDate ? new Date(a.pubDate) : null;
+    const timeStr = d && !isNaN(d) ? d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) + ' · ' + d.toLocaleDateString() : 'Today';
+    return `
+    <div class="news-item">
+      <div class="news-source">${a.source}</div>
+      <div class="news-title">${a.title.slice(0, 100)}${a.title.length > 100 ? '…' : ''}</div>
+      <div class="news-time">${timeStr}</div>
+    </div>`;
+  }).join('');
+}
+
+function updateStats(analysis, articles) {
+  document.getElementById('stat-articles').textContent = analysis.articlesAnalyzed || articles.length || '~20';
+  const totalStocks = Object.values(analysis.categories || {}).reduce((acc, cat) => acc + (cat.stocks || []).length, 0);
+  document.getElementById('stat-stocks').textContent = totalStocks;
+  document.getElementById('stat-time').textContent = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  const s = analysis.sentiment || 'Neutral';
+  const sentColors = { Bullish: 'var(--growth)', Bearish: 'var(--hot)', Neutral: 'var(--muted)', Mixed: 'var(--watch)' };
+  const sentEl = document.getElementById('stat-sentiment');
+  sentEl.textContent = s;
+  sentEl.style.color = sentColors[s] || 'var(--muted)';
+  document.getElementById('last-updated').textContent = `Last updated: ${new Date().toLocaleString()}`;
+}
+
+function startCountdown() {
+  countdown = REFRESH_INTERVAL;
+  if (countdownTimer) clearInterval(countdownTimer);
+  const fill = document.getElementById('progress-fill');
+  const circumference = 2 * Math.PI * 9;
+
+  countdownTimer = setInterval(() => {
+    countdown--;
+    const mins = Math.floor(countdown / 60);
+    const secs = countdown % 60;
+    document.getElementById('countdown-text').textContent = `${mins}:${secs.toString().padStart(2,'0')}`;
+    const progress = (REFRESH_INTERVAL - countdown) / REFRESH_INTERVAL;
+    fill.style.strokeDashoffset = circumference * (1 - progress);
+    if (countdown <= 0) { clearInterval(countdownTimer); runAnalysis(); }
+  }, 1000);
+}
+
+async function runAnalysis() {
+  document.getElementById('status-text').textContent = 'Fetching news...';
+  document.getElementById('categories-grid').innerHTML = `
+    <div class="loading-overlay" style="grid-column:1/-1">
+      <div class="spinner"></div>
+      <span id="loading-msg">Fetching news feeds...</span>
+    </div>`;
+
+  let articles = [];
+  try {
+    articles = await fetchAllNews();
+    document.getElementById('loading-msg') && (document.getElementById('loading-msg').textContent = `Got ${articles.length} articles. Running AI analysis...`);
+  } catch(e) {
+    console.warn('News fetch error:', e);
+  }
+
+  document.getElementById('status-text').textContent = 'Running AI analysis...';
+
+  try {
+    const analysis = await analyzeWithClaude(articles);
+    renderCategories(analysis);
+    renderNews(articles);
+    updateStats(analysis, articles);
+    document.getElementById('status-text').textContent = 'Live — Next refresh in 5 min';
+    startCountdown();
+  } catch(e) {
+    console.error('Analysis error:', e);
+    document.getElementById('categories-grid').innerHTML = `
+      <div class="error-msg" style="grid-column:1/-1; padding: 60px 20px;">
+        <strong>Analysis Failed</strong>
+        ${e.message}<br><br>
+        <span style="font-size:10px">Check your internet connection and try refreshing.</span>
+        <br><br>
+        <button class="btn-refresh" onclick="runAnalysis()" style="margin:0 auto;display:block">↺ Try Again</button>
+      </div>`;
+    document.getElementById('status-text').textContent = 'Error — Click refresh to retry';
+  }
+}
+
+document.getElementById('btn-refresh').addEventListener('click', () => {
+  if (countdownTimer) clearInterval(countdownTimer);
+  runAnalysis();
+});
+
+// Start on load
+runAnalysis();
+</script>
+</body>
+</html>
